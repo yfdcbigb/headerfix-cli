@@ -1,0 +1,40 @@
+{
+  "name": "headerfix-cli",
+  "version": "1.0.0",
+  "description": "Free HTTP security headers checker for the terminal: HSTS, CSP, clickjacking, nosniff, Referrer-Policy, Permissions-Policy and HTTPS redirect. Zero dependencies.",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "headerfix": "bin/headerfix.mjs",
+    "headerfix-cli": "bin/headerfix.mjs"
+  },
+  "files": [
+    "bin/headerfix.mjs",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "security",
+    "http-headers",
+    "csp",
+    "hsts",
+    "owasp",
+    "cli",
+    "devsecops"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yfdcbigb/headerfix-cli.git"
+  },
+  "homepage": "https://headerfix.dafen5285.workers.dev",
+  "bugs": {
+    "url": "https://github.com/yfdcbigb/headerfix-cli/issues"
+  },
+  "author": "yfdcbigb",
+  "scripts": {
+    "test": "node --test"
+  }
+}
