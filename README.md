@@ -21,6 +21,14 @@ Want the config written for you? The **$19 security header config pack** for Clo
 npx --yes github:yfdcbigb/headerfix-cli https://example.com
 ```
 
+No git installed? This alternative does not need it:
+
+```bash
+npx --yes https://github.com/yfdcbigb/headerfix-cli/releases/download/v1.0.0/headerfix-cli-1.0.0.tgz https://example.com
+```
+
+Also available to AI agents through our read-only [Remote MCP server](https://github.com/yfdcbigb/site-launch-audit-mcp) (endpoint: `https://aeo-fixer.dafen5285.workers.dev/mcp`).
+
 Or clone this repo:
 
 ```bash
