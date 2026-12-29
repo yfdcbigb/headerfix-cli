@@ -11,31 +11,33 @@ Free **HTTP security headers** checker for your terminal. It requests a page the
 - Follows redirects and shows every hop
 - Score out of 100 plus letter grade, with documented weights and a concrete fix for every problem
 - `--json` for pipelines and `--fail-under <n>` to fail CI when a site drops below your bar
-- Zero dependencies: one Node.js file
+- Zero dependencies
 
-Want the config written for you? The **$19 security header config pack** for Cloudflare, Netlify, Vercel, Nginx and Apache is at **[headerfix.dafen5285.workers.dev](https://headerfix.dafen5285.workers.dev)**.
+**The audit runs on your machine**, from the source in this repository. No account, no API of ours, no telemetry.
 
 ## Quick start
+
+With Node.js 18+ and git, straight from this repository:
 
 ```bash
 npx --yes github:yfdcbigb/headerfix-cli https://example.com
 ```
 
-No git installed? This alternative does not need it:
+Without git, from the current source archive:
 
 ```bash
-npx --yes https://github.com/yfdcbigb/headerfix-cli/releases/download/v1.0.0/headerfix-cli-1.0.0.tgz https://example.com
+npx --yes https://codeload.github.com/yfdcbigb/headerfix-cli/tar.gz/refs/heads/main https://example.com
 ```
 
-Also available to AI agents through our read-only [Remote MCP server](https://github.com/yfdcbigb/site-launch-audit-mcp) (endpoint: `https://aeo-fixer.dafen5285.workers.dev/mcp`).
-
-Or clone this repo:
+Or clone and run. There is nothing to install or build:
 
 ```bash
 git clone https://github.com/yfdcbigb/headerfix-cli.git
 cd headerfix-cli
 node bin/headerfix.mjs https://example.com
 ```
+
+This package is not published on npm. Use the commands above, not a bare `npx headerfix-cli`: anyone could register that name.
 
 A bare domain works too (`example.com` is treated as `https://example.com`).
 
@@ -65,7 +67,7 @@ With `--json`, stdout contains only JSON. If the URL is invalid or cannot be fet
 Real output of `node bin/headerfix.mjs https://example.com --no-color`:
 
 ```text
-HeaderFix · HTTP Security Headers · v1.0.0
+HeaderFix · HTTP Security Headers · v1.1.0
 ────────────────────────────────────────────────────────────────
 URL:    https://example.com/  (HTTP 200)
 Score:  5/100  █░░░░░░░░░░░░░░░░░░░  Grade F
@@ -89,7 +91,7 @@ Checks (points earned / available)
       Fix: Redirect every http:// request to https:// with a 301 or 308.
 
 Next step
-  Instant $19 security header config pack for 5 platforms (Cloudflare, Netlify, Vercel, Nginx, Apache): https://headerfix.dafen5285.workers.dev
+  Optional $19 security header config pack for 5 platforms (Cloudflare, Netlify, Vercel, Nginx, Apache): https://headerfix.dafen5285.workers.dev
   Or the $39 3-in-1 bundle (AEO + email + security headers): https://aeo-fixer.dafen5285.workers.dev/full-audit
 ```
 
@@ -102,9 +104,13 @@ GitHub Actions example that fails the build if the production site scores below 
   run: npx --yes github:yfdcbigb/headerfix-cli https://example.com --fail-under 80
 ```
 
+For repeatable builds, pin a commit you have reviewed: `github:yfdcbigb/headerfix-cli#<commit-sha>`.
+
 ## How it works
 
-The CLI uses Node's built-in `fetch` to request your URL, following up to 10 redirects, and grades the headers of the final response. It also requests `http://<host>/` once to see whether plain HTTP is redirected to HTTPS. Nothing else is contacted: no API, no account, no telemetry. Only check sites you are allowed to test; the CLI makes ordinary GET requests.
+The CLI requests your URL with Node's built-in HTTP client, following up to 10 redirects, and grades the headers of the final response. It also requests `http://<host>/` once to see whether plain HTTP is redirected to HTTPS. Nothing else is contacted. Only check sites you are allowed to test; the CLI makes ordinary GET requests.
+
+Only public sites can be checked. URLs with credentials, `localhost`, and private, link-local or otherwise reserved addresses are refused. That includes names that resolve to them, and redirects. Version 1.0.0 did not have this restriction.
 
 ### Scoring
 
@@ -131,13 +137,16 @@ Grades: **A** ≥ 90, **B** ≥ 80, **C** ≥ 70, **D** ≥ 60, **F** < 60.
 - **`<meta>` tags are not read.** A CSP or referrer policy set only in HTML counts as missing.
 - **Error pages** (HTTP 400 and up) are graded with a note, since bot protection or a login wall may answer instead of your real site.
 
-## Get the fixes done for you
+## Optional paid service
+
+Not needed for the audit. Our hosted site is not open source, and its scanner uses a different scoring scale than this CLI.
 
 - **$19 security header config pack** for Cloudflare, Netlify, Vercel, Nginx and Apache: <https://headerfix.dafen5285.workers.dev>
 - **$39 3-in-1 bundle**, AEO + email + security headers: <https://aeo-fixer.dafen5285.workers.dev/full-audit>
 
-## More free CLIs
+## Related open-source tools
 
+- [site-launch-audit-mcp](https://github.com/yfdcbigb/site-launch-audit-mcp): all three audits as a local MCP server for AI agents
 - [aeo-fixer-cli](https://github.com/yfdcbigb/aeo-fixer-cli): AI search readiness scanner
 - [inboxfix-cli](https://github.com/yfdcbigb/inboxfix-cli): email authentication and deliverability checker
 
@@ -147,7 +156,7 @@ Grades: **A** ≥ 90, **B** ≥ 80, **C** ≥ 70, **D** ≥ 60, **F** < 60.
 npm test
 ```
 
-The tests run offline, using a fake `fetch` and a local HTTP server.
+The tests run offline, using a fake `fetch` and local HTTP servers.
 
 ## License
 

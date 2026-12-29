@@ -60,6 +60,26 @@ describe("URL normalization", () => {
   });
 });
 
+describe("internal targets", () => {
+  test("are refused before any request", async () => {
+    for (const target of ["http://localhost:3000", "127.0.0.1", "http://0x7f.1/", "10.0.0.1", "http://169.254.169.254/latest", "http://[::1]/", "a.local", "db.internal", "https://u:p@good.test"]) {
+      const requested = [];
+      const { code, out, err } = await cli([target], { fetchImpl: async (url) => { requested.push(url); return new Response("x"); } });
+      assert.deepEqual([code, out, requested], [2, "", []], target);
+      assert.match(err, /not allowed|not supported/, target);
+    }
+  });
+  test("are refused as redirect targets", async () => {
+    for (const location of ["http://127.0.0.1/", "//localhost/x", "http://192.168.1.1/", "https://u:p@good.test/"]) {
+      const requested = [];
+      const fetchImpl = async (url) => { requested.push(url); return new Response(null, { status: 302, headers: { location } }); };
+      const { code, out } = await cli(["good.test", "--json"], { fetchImpl });
+      assert.deepEqual([code, JSON.parse(out).ok], [2, false], location);
+      assert.ok(requested.every((u) => new URL(u).host === "good.test"), location);
+    }
+  });
+});
+
 describe("argument parsing", () => {
   test("parses options in both --x n and --x=n form", () => {
     const a = parseArgs(["example.com", "--json", "--fail-under", "80", "--timeout=900", "--no-color"]);
@@ -262,7 +282,7 @@ describe("local HTTP server", () => {
     assert.deepEqual([r.finalUrl, r.status], [base + "/final", 200]);
     assert.deepEqual(r.redirectChain.map((h) => [h.status, h.location]), [[302, base + "/next"], [307, base + "/final"]]);
     assert.equal(r.headers.get("x-frame-options"), "DENY");
-    assert.match(r.headers.get("x-seen-agent"), /^headerfix-cli\/1\.0\.0 \(\+https:\/\/github\.com\/yfdcbigb\/headerfix-cli\)$/);
+    assert.match(r.headers.get("x-seen-agent"), /^headerfix-cli\/1\.1\.0 \(\+https:\/\/github\.com\/yfdcbigb\/headerfix-cli\)$/);
   });
   test("reports redirect loops, timeouts and refused connections cleanly", async () => {
     await assert.rejects(fetchChain(base + "/loop"), /Too many redirects/);

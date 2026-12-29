@@ -4,8 +4,9 @@
 import process from "node:process";
 import { realpathSync } from "node:fs";
 import { pathToFileURL } from "node:url";
+import { assertPublicUrl, publicFetch } from "../lib/safe-fetch.mjs";
 
-export const VERSION = "1.0.0";
+export const VERSION = "1.1.0";
 const SITE = "https://headerfix.dafen5285.workers.dev";
 const BUNDLE = "https://aeo-fixer.dafen5285.workers.dev/full-audit";
 const USER_AGENT = "headerfix-cli/" + VERSION + " (+https://github.com/yfdcbigb/headerfix-cli)";
@@ -19,6 +20,7 @@ const HELP = "headerfix-cli v" + VERSION + " — free HTTP security headers chec
   "Usage:\n" +
   "  npx --yes github:yfdcbigb/headerfix-cli <url> [options]\n" +
   "  node bin/headerfix.mjs <url> [options]\n\n" +
+  "The check runs locally and requests only the site you name.\n\n" +
   "Options:\n" +
   "  --json                 Print the full report as JSON\n" +
   "  --fail-under <n>       Exit with code 1 if the score is below <n>, 0-100 (CI/CD gate)\n" +
@@ -31,7 +33,8 @@ const HELP = "headerfix-cli v" + VERSION + " — free HTTP security headers chec
   "  node bin/headerfix.mjs example.com --json\n" +
   "  node bin/headerfix.mjs https://example.com --fail-under 80\n\n" +
   "Exit codes: 0 ok, 1 score below --fail-under, 2 bad arguments or the URL could not be fetched\n\n" +
-  "Instant security header config pack ($19): " + SITE + "\n";
+  "Source and issues: https://github.com/yfdcbigb/headerfix-cli\n" +
+  "Optional paid security header config pack ($19): " + SITE + "\n";
 
 // ---------------------------------------------------------------------------
 // Input
@@ -404,6 +407,15 @@ export function evaluate(headers, meta) {
   };
 }
 
+/** Fetches and grades one public URL. Internal targets are refused, on every redirect hop too. */
+export async function audit(target, { fetchImpl = publicFetch, timeout = DEFAULT_TIMEOUT, signal } = {}) {
+  const url = normalizeUrl(target);
+  const guarded = async (input, init) => { assertPublicUrl(input); return fetchImpl(input, init); };
+  const net = { fetchImpl: guarded, timeout, signal };
+  const [page, httpProbe] = await Promise.all([fetchChain(url, net), probeHttp(new URL(url).hostname, net)]);
+  return evaluate(page.headers, { url, ...page, httpProbe });
+}
+
 // ---------------------------------------------------------------------------
 // Output
 // ---------------------------------------------------------------------------
@@ -439,7 +451,7 @@ export function formatReport(r, useColor = false) {
   lines.push(
     "",
     bold("Next step"),
-    "  Instant $19 security header config pack for 5 platforms (Cloudflare, Netlify, Vercel, Nginx, Apache): " + cyan(SITE),
+    "  Optional $19 security header config pack for 5 platforms (Cloudflare, Netlify, Vercel, Nginx, Apache): " + cyan(SITE),
     "  Or the $39 3-in-1 bundle (AEO + email + security headers): " + cyan(BUNDLE),
   );
   return lines.join("\n");
@@ -468,9 +480,7 @@ export async function run(argv, deps = {}) {
   let url = null;
   try {
     url = normalizeUrl(opts.target);
-    const net = { fetchImpl: deps.fetchImpl ?? fetch, timeout: opts.timeout, signal: abort.signal };
-    const [page, httpProbe] = await Promise.all([fetchChain(url, net), probeHttp(new URL(url).hostname, net)]);
-    const report = evaluate(page.headers, { url, ...page, httpProbe });
+    const report = await audit(url, { fetchImpl: deps.fetchImpl, timeout: opts.timeout, signal: abort.signal });
     out(opts.json ? JSON.stringify(report, null, 2) : formatReport(report, useColor));
     if (opts.failUnder !== null && report.score < opts.failUnder) {
       const message = "Gate failed: score " + report.score + " is below --fail-under " + opts.failUnder;
